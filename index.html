@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>mjhl</title>
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<style>
+  :root {
+    --bg: #f2f2f7; 
+    --text-main: #1d1d1f;
+    --text-sub: #86868b;
+    --accent: #007aff;
+    --accent-light: #5ac8fa;
+    --success: #34c759;
+    --danger: #ff3b30;
+    --radius: 24px;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+    
+    --glass-bg: rgba(255, 255, 255, 0.55);
+    --glass-border: rgba(255, 255, 255, 0.8);
+    --glass-shadow: 0 10px 40px rgba(0, 0, 0, 0.06), 0 2px 10px rgba(0, 0, 0, 0.02);
+    --glass-blur: blur(28px) saturate(180%);
+    --glass-highlight: inset 0 1px 2px rgba(255, 255, 255, 1), inset 0 -1px 2px rgba(0, 0, 0, 0.02);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text-main);
+    font-family: var(--font);
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .liquid-blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    z-index: 0;
+    opacity: 0.6;
+    animation: float 20s infinite alternate ease-in-out;
+  }
+
+  .blob-1 {
+    width: 400px; height: 400px;
+    background: #e0f2fe;
+    top: -100px; left: -100px;
+  }
+
+  .blob-2 {
+    width: 500px; height: 500px;
+    background: #f3e8ff;
+    bottom: -150px; right: -150px;
+    animation-delay: -10s;
+  }
+
+  @keyframes float {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(100px, 50px) scale(1.2); }
+  }
+
+  .app-wrap {
+    width: 100%;
+    max-width: 420px;
+    height: 100%;
+    max-height: 900px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    z-index: 10;
+    overflow: hidden;
+  }
+
+  .header {
+    padding: 20px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: absolute;
+    top: 0; left: 0; width: 100%;
+    z-index: 50;
+  }
+
+  .logo {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: var(--text-main);
+  }
+
+  .header-actions { display: flex; gap: 12px; }
+
+  .glass-btn {
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-highlight), var(--glass-shadow);
+    color: var(--text-main); 
+    font-size: 14px; font-weight: 600; font-family: inherit;
+    padding: 8px 16px; border-radius: 30px; cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .glass-btn:active { transform: scale(0.92); background: rgba(255,255,255,0.8); }
+
+  .main-content { flex: 1; padding: 80px 24px 24px; display: flex; flex-direction: column; position: relative; }
+
+  .view { display: none; flex-direction: column; height: 100%; animation: viewFadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; }
+  .view.active { display: flex; }
+  
+  @keyframes viewFadeIn { 
+    from { opacity: 0; transform: translateY(20px) scale(0.96); filter: blur(8px); } 
+    to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); } 
+  }
+
+  .radar-area { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; margin-top: -30px; }
+  
+  .invite-tip { font-size: 15px; color: var(--text-sub); margin-bottom: 24px; font-weight: 500; letter-spacing: 1px; }
+  
+  .radar-container {
+    position: relative;
+    width: 220px; height: 220px;
+    display: flex; justify-content: center; align-items: center;
+    margin-bottom: 30px;
+  }
+
+  .radar-rotate {
+    position: absolute; inset: 0; border-radius: 50%;
+    background: conic-gradient(from 0deg, transparent 60%, rgba(0, 122, 255, 0.15) 100%);
+    animation: radarScan 3.5s linear infinite;
+    mask-image: radial-gradient(transparent 60%, black 61%);
+    -webkit-mask-image: radial-gradient(transparent 60%, black 61%);
+  }
+
+  @keyframes radarScan { 100% { transform: rotate(360deg); } }
+
+  .radar-core {
+    width: 160px; height: 160px; border-radius: 50%;
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-highlight), var(--glass-shadow);
+    display: flex; justify-content: center; align-items: center;
+    position: relative; z-index: 2;
+  }
+
+  .radar-id { font-size: 44px; font-weight: 800; letter-spacing: 8px; color: var(--text-main); }
+  
+  .status-pill { 
+    display: inline-flex; align-items: center; gap: 8px; 
+    background: var(--glass-bg); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-border); box-shadow: var(--glass-highlight), var(--glass-shadow);
+    padding: 8px 18px; border-radius: 20px; 
+    font-size: 13px; color: var(--text-sub); font-weight: 500; margin-bottom: 30px;
+  }
+  
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); box-shadow: 0 0 8px var(--success); transition: 0.3s; }
+
+  .connect-box { display: flex; gap: 12px; width: 100%; }
+  
+  .input-field {
+    flex: 1; 
+    background: rgba(255, 255, 255, 0.4); 
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.6); 
+    box-shadow: inset 0 2px 5px rgba(0,0,0,0.03), 0 2px 10px rgba(0,0,0,0.02); 
+    border-radius: 16px;
+    padding: 14px 16px; 
+    color: var(--text-main); 
+    font-size: 16px; 
+    font-weight: 600; 
+    text-align: center; 
+    text-transform: uppercase; 
+    outline: none; 
+    transition: all 0.3s;
+    letter-spacing: 2px;
+  }
+
+  .input-field:focus { background: rgba(255,255,255,0.8); border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.15); }
+  .input-field::placeholder { color: rgba(0,0,0,0.2); }
+  
+  .btn-primary {
+    background: var(--accent); color: #ffffff; border: none; border-radius: 16px; padding: 0 24px;
+    font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s; font-family: inherit;
+    box-shadow: 0 4px 15px rgba(0, 122, 255, 0.3), inset 0 1px 1px rgba(255,255,255,0.4);
+  }
+
+  .btn-primary:active { transform: scale(0.95); opacity: 0.9; }
+
+  .connected-header { text-align: center; margin-bottom: 30px; }
+  .connected-header h2 { font-size: 26px; margin-bottom: 8px; font-weight: 700; }
+  .connected-header p { font-size: 14px; color: var(--text-sub); }
+
+  .drop-zone {
+    flex: 1; 
+    border: 2px dashed rgba(0,0,0,0.1); 
+    border-radius: var(--radius);
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-highlight), var(--glass-shadow);
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    cursor: pointer; transition: all 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); 
+    position: relative; overflow: hidden;
+  }
+
+  .drop-zone:hover, .drop-zone.dragover { background: rgba(255,255,255,0.8); border-color: var(--accent); }
+  
+  .drop-icon-wrap {
+    width: 64px; height: 64px; border-radius: 20px; 
+    background: #fff;
+    border: 1px solid rgba(0,0,0,0.05);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05), inset 0 2px 2px rgba(255,255,255,1);
+    display: flex; justify-content: center; align-items: center; margin-bottom: 20px;
+    transition: transform 0.3s;
+  }
+
+  .drop-zone:hover .drop-icon-wrap { transform: translateY(-5px) scale(1.05); }
+
+  .drop-icon {
+    width: 24px; height: 30px; border: 2px solid var(--text-main); border-radius: 4px;
+    position: relative; opacity: 0.8;
+  }
+
+  .drop-icon::before {
+    content: ''; position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; background: #fff;
+    border-left: 2px solid var(--text-main); border-bottom: 2px solid var(--text-main); border-bottom-left-radius: 2px;
+  }
+
+  .drop-title { font-size: 18px; font-weight: 600; margin-bottom: 6px; }
+  .drop-sub { font-size: 14px; color: var(--text-sub); }
+
+  .progress-wrap { width: 100%; margin-top: 24px; display: none; flex-direction: column; gap: 12px; }
+  .progress-wrap.show { display: flex; animation: viewFadeIn 0.3s ease; }
+  
+  .progress-info { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; }
+  .progress-info span:first-child { color: var(--accent); }
+  
+  .progress-bar-bg { 
+    width: 100%; height: 10px; 
+    background: rgba(0,0,0,0.05); 
+    border-radius: 5px; overflow: hidden; 
+    border: 1px solid rgba(255,255,255,0.5); 
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.1); 
+  }
+  
+  .progress-bar-fill { 
+    height: 100%; width: 0%; 
+    background: linear-gradient(90deg, var(--accent), var(--accent-light)); 
+    border-radius: 5px; 
+    transition: width 0.1s linear, background 0.3s;
+    box-shadow: 0 0 10px rgba(0, 122, 255, 0.3);
+  }
+
+  .modal-overlay {
+    position: absolute; inset: 0; 
+    background: rgba(0,0,0,0.2); 
+    backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+    display: flex; justify-content: center; align-items: center; z-index: 100;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  }
+
+  .modal-overlay.show { opacity: 1; pointer-events: auto; }
+  
+  .modal-card {
+    background: rgba(255, 255, 255, 0.8); 
+    width: 85%; max-width: 340px; border-radius: 28px;
+    padding: 30px 24px; transform: scale(0.9) translateY(20px); transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    border: 1px solid var(--glass-border); 
+    box-shadow: var(--glass-highlight), 0 30px 60px rgba(0,0,0,0.1);
+  }
+
+  .modal-overlay.show .modal-card { transform: scale(1) translateY(0); }
+  
+  .modal-title { font-size: 20px; font-weight: 700; margin-bottom: 20px; text-align: center; }
+  
+  .tutorial-step { margin-bottom: 16px; font-size: 14px; line-height: 1.6; color: var(--text-sub); }
+  .tutorial-step b { color: var(--text-main); font-weight: 600; font-size: 15px; }
+  
+  .channel-badge {
+    display: block; text-align: center; margin-top: 24px; padding-top: 20px;
+    border-top: 1px solid rgba(0,0,0,0.05); font-size: 14px; color: var(--text-sub);
+  }
+
+  .channel-badge span { color: var(--accent); font-weight: 700; font-size: 15px; }
+
+  .modal-btn {
+    width: 100%; background: rgba(0,0,0,0.05); color: var(--text-main);
+    border: none; padding: 16px; border-radius: 16px; font-size: 16px; font-weight: 600;
+    margin-top: 20px; cursor: pointer; transition: background 0.2s; font-family: inherit;
+    box-shadow: inset 0 1px 1px rgba(255,255,255,1);
+  }
+
+  .modal-btn:active { background: rgba(0,0,0,0.1); }
+
+  #toast-container {
+    position: absolute; top: 80px; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; gap: 10px; z-index: 999; pointer-events: none;
+  }
+
+  .toast {
+    background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.5); color: var(--text-main);
+    padding: 12px 24px; border-radius: 30px; font-size: 14px; font-weight: 500;
+    box-shadow: var(--glass-highlight), 0 10px 30px rgba(0,0,0,0.08);
+    opacity: 0; transform: translateY(-20px) scale(0.9);
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    white-space: nowrap;
+  }
+
+  .toast.show { opacity: 1; transform: translateY(0) scale(1); }
+  .toast.error { color: var(--danger); border-color: rgba(255, 59, 48, 0.2); background: rgba(255, 240, 240, 0.9); }
+</style>
+</head>
+<body>
+
+<div class="liquid-blob blob-1"></div>
+<div class="liquid-blob blob-2"></div>
+
+<div class="app-wrap">
+  <div class="header">
+    <div class="logo">mjhl</div>
+    <div class="header-actions">
+      <button class="glass-btn" id="langBtn" onclick="toggleLang()">EN</button>
+      <button class="glass-btn" onclick="toggleTutorial()">?</button>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="view active" id="view-connect">
+      <div class="radar-area">
+        <div class="invite-tip" data-lang="invite_tip">你的邀请码是：</div>
+        
+        <div class="radar-container">
+          <div class="radar-rotate"></div>
+          <div class="radar-core">
+            <div class="radar-id" id="myId">...</div>
+          </div>
+        </div>
+        
+        <div class="status-pill">
+          <div class="status-dot" id="statusDot"></div>
+          <span id="statusText" data-lang="status_wait">正在初始化网络...</span>
+        </div>
+      </div>
+
+      <div style="margin-top: 10px;">
+        <p style="font-size: 14px; color: var(--text-sub); margin-bottom: 16px; text-align: center;" data-lang="input_peer_id">或输入对方邀请码</p>
+        <div class="connect-box">
+          <input type="text" id="peerIdInput" class="input-field" placeholder="XXXX" maxlength="4">
+          <button class="btn-primary" id="connectBtn" onclick="connectToPeer()" data-lang="btn_connect">连接</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="view" id="view-transfer">
+      <div class="connected-header">
+        <h2 data-lang="connected_title">已建立安全连接</h2>
+        <p data-lang="connected_desc">数据点对点直连，不消耗流量</p>
+      </div>
+
+      <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+        <div class="drop-icon-wrap">
+          <div class="drop-icon"></div>
+        </div>
+        <div class="drop-title" data-lang="drop_title">点击或拖拽文件发送</div>
+        <div class="drop-sub" data-lang="drop_sub">极速 WebRTC 传输</div>
+      </div>
+      <input type="file" id="fileInput" style="display: none;" onchange="handleFileSelect(this)">
+
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-info">
+          <span id="progressText">0%</span>
+          <span id="fileNameDisplay" style="color: var(--text-sub); max-width: 60%; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">File</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progressBar"></div>
+        </div>
+      </div>
+      
+      <div id="downloadArea" style="display: none; text-align: center; margin-top: 24px;">
+        <a href="#" id="downloadLink" download class="btn-primary" style="display: inline-block; padding: 16px 40px; text-decoration: none; background: var(--success); box-shadow: 0 4px 15px rgba(52, 199, 89, 0.3), inset 0 1px 1px rgba(255,255,255,0.4);" data-lang="btn_save">保存文件</a>
+        <button onclick="resetToConnectView()" style="margin-top: 16px; background: transparent; border: none; color: var(--accent); font-size: 14px; font-weight: 600; cursor: pointer; display: block; width: 100%;" data-lang="btn_continue">继续传输其他文件</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <div class="modal-overlay show" id="tutorialModal">
+    <div class="modal-card">
+      <div class="modal-title" data-lang="tut_title">使用教程</div>
+      <div class="tutorial-step">
+        <b data-lang="tut_1_t">1. 保持网络一致</b><br>
+        <span data-lang="tut_1_d">确保两台设备连接在同一个 WiFi 局域网下。</span>
+      </div>
+      <div class="tutorial-step">
+        <b data-lang="tut_2_t">2. 建立连接</b><br>
+        <span data-lang="tut_2_d">将本机的 4 位邀请码发给朋友，或输入朋友的邀请码。</span>
+      </div>
+      <div class="tutorial-step">
+        <b data-lang="tut_3_t">3. 选择文件传输</b><br>
+        <span data-lang="tut_3_d">连接成功后，点击虚线框选择文件，即可极速点对点传输。</span>
+      </div>
+      
+      <div class="channel-badge">
+        <span data-lang="tut_channel">制作频道：</span><span>@MOJNBYYDS666</span>
+      </div>
+      
+      <button class="modal-btn" onclick="toggleTutorial()" data-lang="btn_ok">我知道了</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const i18n = {
+    zh: {
+      invite_tip: "你的邀请码是：",
+      status_init: "正在初始化网络...",
+      status_wait: "等待连接...",
+      status_connected: "已连接",
+      status_disconnected: "连接已断开",
+      status_error: "网络发生错误",
+      input_peer_id: "或输入对方邀请码",
+      btn_connect: "连接",
+      connecting: "连接中...",
+      connected_title: "已建立安全连接",
+      connected_desc: "数据点对点直连，不消耗流量",
+      drop_title: "点击或拖拽文件发送",
+      drop_sub: "极速 WebRTC 传输",
+      btn_save: "保存文件",
+      btn_continue: "继续传输其他文件",
+      tut_title: "使用教程",
+      tut_1_t: "1. 保持网络一致",
+      tut_1_d: "确保两台设备连接在同一个 WiFi 局域网下。",
+      tut_2_t: "2. 建立连接",
+      tut_2_d: "将本机的 4 位邀请码发给朋友，或输入朋友的邀请码。",
+      tut_3_t: "3. 选择文件传输",
+      tut_3_d: "连接成功后，点击虚线框选择文件，即可极速点对点传输。",
+      tut_channel: "制作频道：",
+      btn_ok: "我知道了",
+      send: "发送中",
+      recv: "接收中",
+      done: "传输完成",
+      err_self: "不能连接自己",
+      err_conn: "连接失败，请检查对方邀请码",
+      err_transfer: "传输意外中断",
+      lang: "EN"
+    },
+    en: {
+      invite_tip: "Your Invite Code:",
+      status_init: "Initializing...",
+      status_wait: "Waiting for connection...",
+      status_connected: "Connected",
+      status_disconnected: "Disconnected",
+      status_error: "Network Error",
+      input_peer_id: "Or enter peer's code",
+      btn_connect: "Connect",
+      connecting: "Connecting...",
+      connected_title: "Connected",
+      connected_desc: "P2P direct transfer, zero data cost",
+      drop_title: "Click or Drag File",
+      drop_sub: "High-speed WebRTC",
+      btn_save: "Save File",
+      btn_continue: "Continue transfer",
+      tut_title: "How to use",
+      tut_1_t: "1. Same Network",
+      tut_1_d: "Ensure both devices are connected to the same WiFi.",
+      tut_2_t: "2. Connect",
+      tut_2_d: "Share your 4-digit code or enter your friend's code.",
+      tut_3_t: "3. Transfer",
+      tut_3_d: "Once connected, click the dashed box to select files.",
+      tut_channel: "Channel: ",
+      btn_ok: "Got it",
+      send: "Sending",
+      recv: "Receiving",
+      done: "Completed",
+      err_self: "Cannot connect to yourself",
+      err_conn: "Connection failed, check the code",
+      err_transfer: "Transfer interrupted",
+      lang: "中"
+    }
+  };
+
+  let currentLang = 'zh';
+  let currentState = 'init';
+  let currentProgressType = 'recv';
+  let currentPercent = 0;
+
+  function showToast(msg, isError = false) {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    toast.className = `toast ${isError ? 'error' : ''}`;
+    toast.innerText = msg;
+    container.appendChild(toast);
+    
+    requestAnimationFrame(() => toast.classList.add('show'));
+    
+    setTimeout(() => {
+      toast.classList.remove('show');
+      setTimeout(() => toast.remove(), 300);
+    }, 3000);
+  }
+
+  function toggleLang() {
+    currentLang = currentLang === 'zh' ? 'en' : 'zh';
+    document.getElementById('langBtn').innerText = i18n[currentLang].lang;
+    
+    document.querySelectorAll('[data-lang]').forEach(el => {
+      const key = el.getAttribute('data-lang');
+      if (i18n[currentLang][key]) {
+        el.innerText = i18n[currentLang][key];
+      }
+    });
+
+    if (currentState !== 'connected') {
+      updateStatusUI(currentState);
+    }
+    updateProgressText(currentProgressType, currentPercent);
+    
+    if (document.getElementById('connectBtn').disabled) {
+      document.getElementById('connectBtn').innerText = i18n[currentLang].connecting;
+    }
+  }
+
+  function toggleTutorial() {
+    document.getElementById('tutorialModal').classList.toggle('show');
+  }
+
+  function updateStatusUI(state) {
+    currentState = state;
+    const dot = document.getElementById('statusDot');
+    const text = document.getElementById('statusText');
+    
+    text.innerText = i18n[currentLang][`status_${state}`] || i18n[currentLang].status_wait;
+    
+    if (state === 'wait') {
+      dot.style.background = '#ffcc00'; 
+      dot.style.boxShadow = '0 0 8px #ffcc00';
+    } else if (state === 'connected') {
+      dot.style.background = 'var(--success)';
+      dot.style.boxShadow = '0 0 8px var(--success)';
+    } else if (state === 'error' || state === 'disconnected') {
+      dot.style.background = 'var(--danger)';
+      dot.style.boxShadow = '0 0 8px var(--danger)';
+    }
+  }
+
+  let peer = null;
+  let conn = null;
+  let receivedChunks = [];
+  let receivedFileName = "";
+
+  window.onload = () => {
+    const generateId = () => Math.random().toString(36).substring(2, 6).toUpperCase();
+    const myId = generateId();
+    document.getElementById('myId').innerText = myId;
+
+    peer = new Peer(myId, { debug: 0 });
+
+    peer.on('open', () => {
+      updateStatusUI('wait');
+    });
+
+    peer.on('error', (err) => {
+      updateStatusUI('error');
+      showToast(i18n[currentLang].status_error, true);
+    });
+
+    peer.on('connection', (connection) => {
+      conn = connection;
+      setupConnection();
+    });
+  };
+
+  function connectToPeer() {
+    const targetId = document.getElementById('peerIdInput').value.toUpperCase();
+    if (!targetId) return;
+    if (targetId === document.getElementById('myId').innerText) {
+      showToast(i18n[currentLang].err_self, true);
+      return;
+    }
+
+    document.getElementById('connectBtn').innerText = i18n[currentLang].connecting;
+    document.getElementById('connectBtn').disabled = true;
+
+    conn = peer.connect(targetId);
+    setupConnection();
+  }
+
+  function setupConnection() {
+    conn.on('open', () => {
+      updateStatusUI('connected');
+      document.getElementById('view-connect').classList.remove('active');
+      document.getElementById('view-transfer').classList.add('active');
+    });
+
+    conn.on('data', (data) => {
+      if (data.type === 'meta') {
+        receivedChunks = [];
+        receivedFileName = data.name;
+        document.getElementById('downloadArea').style.display = 'none';
+        document.getElementById('fileNameDisplay').innerText = data.name;
+        document.getElementById('progressWrap').classList.add('show');
+        document.getElementById('progressBar').style.background = 'linear-gradient(90deg, var(--accent), var(--accent-light))';
+        updateProgressText('recv', 0);
+      } 
+      else if (data.type === 'chunk') {
+        receivedChunks.push(data.chunk);
+        const percent = Math.floor((receivedChunks.length / data.total) * 100);
+        updateProgressText('recv', percent);
+      } 
+      else if (data.type === 'done') {
+        updateProgressText('done', 100);
+        document.getElementById('progressBar').style.background = 'var(--success)';
+        const blob = new Blob(receivedChunks);
+        const url = URL.createObjectURL(blob);
+        const a = document.getElementById('downloadLink');
+        a.href = url;
+        a.download = receivedFileName;
+        document.getElementById('downloadArea').style.display = 'block';
+      }
+    });
+
+    conn.on('close', () => {
+      showToast(i18n[currentLang].status_disconnected, true);
+      resetToConnectView();
+    });
+
+    conn.on('error', () => {
+      showToast(i18n[currentLang].err_transfer, true);
+      document.getElementById('progressBar').style.background = 'var(--danger)';
+    });
+  }
+
+  function resetToConnectView() {
+    if (conn) {
+      conn.close();
+      conn = null;
+    }
+    updateStatusUI('wait');
+    document.getElementById('view-transfer').classList.remove('active');
+    document.getElementById('view-connect').classList.add('active');
+    document.getElementById('connectBtn').disabled = false;
+    document.getElementById('connectBtn').innerText = i18n[currentLang].btn_connect;
+    document.getElementById('progressWrap').classList.remove('show');
+    document.getElementById('progressBar').style.width = '0%';
+    receivedChunks = [];
+  }
+
+  function updateProgressText(typeKey, percent) {
+    currentProgressType = typeKey;
+    currentPercent = percent;
+    let statusStr = i18n[currentLang][typeKey] || i18n[currentLang]['recv'];
+    document.getElementById('progressText').innerText = `${statusStr} ${percent}%`;
+    document.getElementById('progressBar').style.width = `${percent}%`;
+  }
+
+  function handleFileSelect(input) {
+    const file = input.files[0];
+    if (!file || !conn) return;
+
+    document.getElementById('fileNameDisplay').innerText = file.name;
+    document.getElementById('progressWrap').classList.add('show');
+    document.getElementById('downloadArea').style.display = 'none';
+    document.getElementById('progressBar').style.background = 'linear-gradient(90deg, var(--accent), var(--accent-light))';
+
+    conn.send({ type: 'meta', name: file.name, size: file.size });
+
+    const chunkSize = 64 * 1024; 
+    const totalChunks = Math.ceil(file.size / chunkSize);
+    let currentChunk = 0;
+    const reader = new FileReader();
+
+    const readNextChunk = () => {
+      const start = currentChunk * chunkSize;
+      const end = Math.min(start + chunkSize, file.size);
+      updateProgressText('send', Math.floor((currentChunk / totalChunks) * 100));
+      reader.readAsArrayBuffer(file.slice(start, end));
+    };
+
+    reader.onload = (e) => {
+      conn.send({ type: 'chunk', chunk: e.target.result, total: totalChunks });
+      currentChunk++;
+      if (currentChunk < totalChunks) {
+        readNextChunk();
+      } else {
+        conn.send({ type: 'done' });
+        updateProgressText('done', 100);
+        document.getElementById('progressBar').style.background = 'var(--success)';
+      }
+    };
+
+    readNextChunk();
+  }
+
+  const dropZone = document.getElementById('dropZone');
+  dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropZone.classList.add('dragover');
+  });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    if (e.dataTransfer.files.length) {
+      document.getElementById('fileInput').files = e.dataTransfer.files;
+      handleFileSelect({ files: e.dataTransfer.files });
+    }
+  });
+</script>
+</body>
+</html>
